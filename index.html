@@ -286,8 +286,15 @@ $('exportBtn').addEventListener('click',async()=>{
     const models=[];
     for(const m of ms){const {photoBlob,...rest}=m;models.push({...rest,photo:photoBlob?await blobToDataURL(photoBlob):''});}
     const blob=new Blob([JSON.stringify({app:'work-account',version:1,exportedAt:new Date().toISOString(),models,entries:es})],{type:'application/json'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='نسخة-حساب-الشغل-'+new Date().toISOString().slice(0,10)+'.json';
-    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+    const day=new Date().toISOString().slice(0,10),cap=window.Capacitor,P=cap&&cap.Plugins;
+    if(cap&&cap.isNativePlatform&&cap.isNativePlatform()&&P&&P.Filesystem&&P.Share){
+      const b64=(await blobToDataURL(blob)).split(',')[1];
+      const r=await P.Filesystem.writeFile({path:'work-account-backup-'+day+'.json',data:b64,directory:'CACHE'});
+      await P.Share.share({title:'نسخة حساب الشغل',url:r.uri,dialogTitle:'احفظ النسخة الاحتياطية'});
+    }else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='نسخة-حساب-الشغل-'+day+'.json';
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+    }
   }catch(e){fail(e);}
   finally{btn.disabled=false;btn.textContent='حفظ نسخة احتياطية';}
 });
