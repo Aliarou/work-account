@@ -1,0 +1,44 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Prepare web files
+        run: |
+          mkdir www
+          cp index.html www/index.html
+          npm init -y
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6
+          echo '{"appId":"com.aliahmed.workaccount","appName":"Work Account","webDir":"www","backgroundColor":"#0b1220"}' > capacitor.config.json
+      - name: Create Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+          sed -i 's|>Work Account<|>حساب الشغل<|g' android/app/src/main/res/values/strings.xml
+      - name: Use fixed signing key
+        run: |
+          mkdir -p ~/.android
+          echo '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' | base64 -d > ~/.android/debug.keystore
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk work-account.apk
+          gh release create "apk-${{ github.run_number }}" work-account.apk --title "APK ${{ github.run_number }}" --notes "حمّل ملف work-account.apk وثبّته"
